@@ -107,6 +107,7 @@ type todayView struct {
 	PushReady       bool // the server can send reminders
 	WantsPush       bool // some habit has a reminder on
 	VAPID           string
+	PushKeys        string // this user's subscription keys, for push.js
 }
 
 func (s *Server) handleHome(w http.ResponseWriter, r *http.Request) {
@@ -123,8 +124,16 @@ func (s *Server) handleHome(w http.ResponseWriter, r *http.Request) {
 		s.serverError(w, r, err)
 		return
 	}
+	subs, err := s.svc.Subscriptions(ctx, u.ID)
+	if err != nil {
+		s.serverError(w, r, err)
+		return
+	}
 	today := habit.Today(u.Loc(), time.Now())
 	v := todayView{Date: today, DateLabel: fullDate(today), PushReady: s.cfg.VAPIDPublic != "", VAPID: s.cfg.VAPIDPublic}
+	for _, sub := range subs {
+		v.PushKeys += sub.Key + " "
+	}
 	for _, h := range hs {
 		entries, err := s.svc.Entries(ctx, h)
 		if err != nil {

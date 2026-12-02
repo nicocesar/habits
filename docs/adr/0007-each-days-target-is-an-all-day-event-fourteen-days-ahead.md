@@ -9,6 +9,7 @@ The user wants each day's target in their Google Calendar. This is gcalkit's fir
 - One Resource per user (`user:<id>`), bound to a calendar called `CALENDAR_NAME` ("Habits") on their first Google Connection, in the user's time zone. No Inbound calendars.
 - For each habit with a Target and "show in Google Calendar" on, each day from the plan's start to **14 days ahead** is one all-day Item, `h/<habit>/<date>`: "Beer ≤ 3" before it's logged, then "Beer 2 / ≤ 3 ✓" (Basil) or "Beer 4 / ≤ 3 ✗" (Tomato), linking back to that day.
 - `habit.Service` is the Source: it lists those days from the same records the app writes, so Reconcile never removes what `Put` just added. Logging a day `Put`s that day; saving a habit re-`Put`s (or `Remove`s) the last 60 days and the 14 ahead; turning the calendar off or deleting the habit removes them back to the plan's start. Connecting `Put`s the last 60 days too, since Bind's Reconcile only reaches one day back.
+- Connecting the calendar turns "show in Google Calendar" on for every habit with a target, and new habits start with it on: connecting is the request to see targets there. Settings lists which habits are in the calendar and which aren't. (First real use: a habit made before connecting stayed off, and the new calendar sat empty.)
 - gcalkit's daily Reconcile slides the 14-day window forward for Live users (ADR 0005).
 
 ## Considered Options

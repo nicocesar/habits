@@ -98,7 +98,8 @@ type Push struct {
 	Title string `json:"title"`
 	Body  string `json:"body"`
 	URL   string `json:"url"`
-	Tag   string `json:"tag,omitempty"` // a newer push with the same tag replaces the older one
+	Tag   string `json:"tag,omitempty"`  // a newer push with the same tag replaces the older one
+	Test  string `json:"test,omitempty"` // set on test pushes: the target device's key, or "all"
 }
 
 // SendTest pushes a test message to every device of u.
@@ -106,15 +107,44 @@ func (s *Service) SendTest(ctx context.Context, u User) (sent int, err error) {
 	if s.Push == nil {
 		return 0, UserError("Reminders aren't set up on this server (no VAPID key).")
 	}
-	return s.pushUser(ctx, u.ID, Push{Title: "Habits", Body: "Reminders work on this device.", URL: "/", Tag: "test"})
+	return s.pushUser(ctx, u.ID, testPush("all"))
+}
+
+// SendTestTo pushes a test message to one of u's devices.
+func (s *Service) SendTestTo(ctx context.Context, u User, key string) (sent int, err error) {
+	if s.Push == nil {
+		return 0, UserError("Reminders aren't set up on this server (no VAPID key).")
+	}
+	return s.push(ctx, u.ID, key, testPush(key))
+}
+
+// testPush carries Test so the service worker can report its arrival to
+// the open page: that tells "never delivered" from "delivered but the
+// system hid it".
+func testPush(key string) Push {
+	return Push{Title: "Habits", Body: "Reminders work on this device.", URL: "/settings#reminders", Tag: "test", Test: key}
 }
 
 // pushUser sends p to all of userID's subscriptions, metering each and
 // dropping the ones that are gone or keep failing.
 func (s *Service) pushUser(ctx context.Context, userID string, p Push) (sent int, err error) {
-	subs, err := s.Store.Subs.List(ctx, kv.Query{Field: "UserID", Value: userID})
+	return s.push(ctx, userID, "", p)
+}
+
+// push sends p to userID's subscriptions, or only the one keyed only.
+func (s *Service) push(ctx context.Context, userID, only string, p Push) (sent int, err error) {
+	all, err := s.Store.Subs.List(ctx, kv.Query{Field: "UserID", Value: userID})
 	if err != nil {
 		return 0, err
+	}
+	var subs []kv.Entry[Subscription]
+	for _, sub := range all {
+		if only == "" || sub.Key == only {
+			subs = append(subs, sub)
+		}
+	}
+	if only != "" && len(subs) == 0 {
+		return 0, UserError("That device isn't signed up for reminders.")
 	}
 	payload, _ := json.Marshal(p)
 	var lastErr error

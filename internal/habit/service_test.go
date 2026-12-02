@@ -112,6 +112,12 @@ func TestReminders(t *testing.T) {
 	if ps.Hits() != 1 {
 		t.Fatalf("push hits = %d", ps.Hits())
 	}
+	if n, err := s.SendTestTo(ctx, u, SubKey(ps.URL+"/p/1")); n != 1 || err != nil {
+		t.Fatalf("SendTestTo = %d, %v", n, err)
+	}
+	if _, err := s.SendTestTo(ctx, u, "nope"); err == nil {
+		t.Fatal("SendTestTo an unknown device")
+	}
 	// A late second tick for the same slot sends nothing.
 	clk.Set(time.Date(2026, 12, 2, 21, 16, 0, 0, ny))
 	if r := s.Tick(ctx); r.Sent != 0 {
@@ -137,8 +143,8 @@ func TestReminders(t *testing.T) {
 	if r := s.Tick(ctx); r.Paused != 0 || r.Sent != 0 {
 		t.Fatalf("idle tick 2: %+v", r)
 	}
-	if ps.Hits() != 2 {
-		t.Fatalf("push hits = %d, want 2", ps.Hits())
+	if ps.Hits() != 3 {
+		t.Fatalf("push hits = %d, want 3", ps.Hits())
 	}
 	// A visit resumes them.
 	u, _ = s.User(ctx, u.ID)
@@ -220,7 +226,8 @@ func TestCalendarSync(t *testing.T) {
 
 	today := Today(u.Loc(), time.Now())
 	h, err := s.SaveHabit(ctx, u, Habit{
-		Name: "Beer", Unit: "beers", Goal: AtMost, Calendar: true,
+		// Created with the calendar off: connecting turns it on.
+		Name: "Beer", Unit: "beers", Goal: AtMost, Calendar: false,
 		Plan: &Plan{From: AddDays(today, -3), To: AddDays(today, 25), Start: 4, End: 1},
 	})
 	if err != nil {
@@ -228,6 +235,9 @@ func TestCalendarSync(t *testing.T) {
 	}
 	if err := s.ConnectCalendar(ctx, u); err != nil {
 		t.Fatal(err)
+	}
+	if h, _ = s.Habit(ctx, u.ID, h.ID); !h.Calendar {
+		t.Fatal("connecting didn't put the habit in the calendar")
 	}
 	g.Drain(t, cal)
 	events := func() []gcalkittest.FakeEvent {

@@ -55,6 +55,7 @@ func (s *Server) handleNewHabit(w http.ResponseWriter, r *http.Request) {
 	v.From = habit.Today(u.Loc(), time.Now())
 	v.At = "21:00"
 	v.Reminder = v.PushReady
+	v.CalendarOn = v.Calendar
 	s.render(w, r, "habit_form", http.StatusOK, v)
 }
 

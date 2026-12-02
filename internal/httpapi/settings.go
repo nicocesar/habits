@@ -26,6 +26,7 @@ type settingsView struct {
 	CalendarName       string
 	Notice, Error      string
 	Section            string // which form an Error belongs to
+	PushKeys           string // this user's subscription keys, for push.js
 }
 
 func (s *Server) handleSettings(w http.ResponseWriter, r *http.Request) {
@@ -36,7 +37,8 @@ var notices = map[string]string{
 	"tz":         "Time zone saved. Reminders and calendar events moved with it.",
 	"password":   "Password changed. Other browsers are logged out.",
 	"test":       "Test sent. It should show up in a few seconds.",
-	"calendar":   "Google Calendar connected. Your targets will appear in a calendar called “%s” within a minute.",
+	"test1":      "Test sent to that device. It should show up in a few seconds.",
+	"calendar":   "Google Calendar connected. Every habit with a target now shows its targets in a calendar called “%s” — give it a minute, and turn it on in Google Calendar's list if it's hidden.",
 	"disconnect": "Google Calendar disconnected. The calendar is being removed from your account.",
 	"device":     "Device removed.",
 }
@@ -71,6 +73,7 @@ func (s *Server) renderSettings(w http.ResponseWriter, r *http.Request, status i
 			d.LastSent = sub.LastSent.In(loc).Format("Jan 2, 15:04")
 		}
 		v.Devices = append(v.Devices, d)
+		v.PushKeys += sub.Key + " "
 	}
 	if v.Calendar, err = s.svc.Calendar(ctx, u); err != nil {
 		s.serverError(w, r, err)
@@ -161,6 +164,19 @@ func (s *Server) handlePushTest(w http.ResponseWriter, r *http.Request) {
 	http.Redirect(w, r, "/settings?notice=test#reminders", http.StatusSeeOther)
 }
 
+// handlePushTestOne tests one device (the per-device "Test" button).
+func (s *Server) handlePushTestOne(w http.ResponseWriter, r *http.Request) {
+	u, _ := s.user(r)
+	if _, err := s.svc.SendTestTo(r.Context(), u, r.PathValue("key")); err != nil {
+		if _, ok := err.(habit.UserError); !ok {
+			err = habit.UserError("The push service refused: " + err.Error())
+		}
+		s.userErr(w, r, err, func(msg string) { s.renderSettings(w, r, http.StatusBadRequest, "", "push", msg) })
+		return
+	}
+	http.Redirect(w, r, "/settings?notice=test1#reminders", http.StatusSeeOther)
+}
+
 // handleCalendarConnected is where gcalkit's OAuth callback returns: it
 // binds the calendar and goes back to the settings page.
 func (s *Server) handleCalendarConnected(w http.ResponseWriter, r *http.Request) {
@@ -169,6 +185,17 @@ func (s *Server) handleCalendarConnected(w http.ResponseWriter, r *http.Request)
 		s.renderSettings(w, r, http.StatusOK, "", "calendar", "Google didn't connect: "+r.FormValue("error"))
 		return
 	}
+	if err := s.svc.ConnectCalendar(r.Context(), u); err != nil {
+		s.userErr(w, r, err, func(msg string) { s.renderSettings(w, r, http.StatusBadRequest, "", "calendar", msg) })
+		return
+	}
+	http.Redirect(w, r, "/settings?notice=calendar#calendar", http.StatusSeeOther)
+}
+
+// handleCalendarAddAll puts every habit with a target in the calendar
+// (the same step connecting does).
+func (s *Server) handleCalendarAddAll(w http.ResponseWriter, r *http.Request) {
+	u, _ := s.user(r)
 	if err := s.svc.ConnectCalendar(r.Context(), u); err != nil {
 		s.userErr(w, r, err, func(msg string) { s.renderSettings(w, r, http.StatusBadRequest, "", "calendar", msg) })
 		return

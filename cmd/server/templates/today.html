@@ -10,7 +10,7 @@
   <a class="btn small" href="/habits/new"><svg class="icon"><use href="#i-plus"/></svg> New habit</a>
 </div>
 {{if and .PushReady .WantsPush}}
-<aside class="banner" data-push-banner hidden>
+<aside class="banner" data-push-banner data-push-keys="{{.PushKeys}}" hidden>
   <svg class="icon"><use href="#i-bell"/></svg>
   <span>Reminders aren't on for this device.</span>
   <button class="btn small" data-push-enable data-vapid="{{.VAPID}}">Turn on</button>

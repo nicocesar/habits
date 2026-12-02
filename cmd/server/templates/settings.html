@@ -20,21 +20,33 @@
   <h2><svg class="icon"><use href="#i-bell"/></svg> Reminders</h2>
   {{if eq .Section "push"}}{{template "error" .Error}}{{end}}
   {{if .PushReady}}
-  <p>Reminders are push notifications. Each browser or phone you want them on has to allow them once.</p>
-  <p class="row"><button class="btn small" data-push-enable data-vapid="{{.VAPID}}">Turn on for this device</button> <span class="pushmsg" data-push-msg></span></p>
+  <div class="thisdevice" data-push-state data-push-keys="{{.PushKeys}}">
+    <p data-push-show="unknown">Reminders are push notifications. Each browser or phone you want them on has to allow them once.</p>
+    <p data-push-show="on" hidden><b>✓ Reminders are on for this device.</b></p>
+    <p data-push-show="blocked" hidden class="error">Notifications are blocked for this site in this browser. Allow them in the browser's site settings (the lock icon next to the address), then reload.</p>
+    <p class="row">
+      <button class="btn small" data-push-enable data-vapid="{{.VAPID}}">Turn on for this device</button>
+      <span class="pushmsg" data-push-msg></span>
+    </p>
+    <p class="pushmsg" data-push-arrived></p>
+  </div>
   <noscript><p class="hint">Turning reminders on needs JavaScript.</p></noscript>
-  <p class="hint">On an iPhone or iPad, first add this site to the Home Screen (Share → Add to Home Screen) and open it from there; Safari only allows notifications for apps on the Home Screen.</p>
+  <p class="hint" data-ios-only hidden>On an iPhone or iPad, first add this site to the Home Screen (Share → Add to Home Screen) and open it from there; Safari only allows notifications for apps on the Home Screen.</p>
+  <p class="hint" data-android-only hidden>On Android, notifications also need Android's permission for the browser: Settings → Apps → (your browser) → Notifications, including its “site notifications” category. If tests arrive here but never pop up, that's where they're being hidden; battery optimisation for the browser can delay them too.</p>
   {{if .Devices}}
   <ul class="devices">
   {{range .Devices}}
-    <li>
-      <div><b>{{.Label}}</b> <span class="muted">since {{.Added}} · {{.Sent}} sent{{if .Failed}} · {{.Failed}} failed{{end}}{{if .LastSent}} · last {{.LastSent}}{{end}}</span>
+    <li data-device="{{.Key}}">
+      <div><b>{{.Label}}</b> <span class="here" hidden>· this device</span> <span class="muted">since {{.Added}} · {{.Sent}} sent{{if .Failed}} · {{.Failed}} failed{{end}}{{if .LastSent}} · last {{.LastSent}}{{end}}</span>
       {{if .LastError}}<br><span class="error small">{{.LastError}}</span>{{end}}</div>
-      <form method="post" action="/push/{{.Key}}/delete"><button class="link">Remove</button></form>
+      <span class="actions">
+        <form method="post" action="/push/{{.Key}}/test"><button class="link">Test</button></form>
+        <form method="post" action="/push/{{.Key}}/delete"><button class="link">Remove</button></form>
+      </span>
     </li>
   {{end}}
   </ul>
-  <form method="post" action="/push/test"><button class="btn small ghost">Send a test</button></form>
+  <form method="post" action="/push/test"><button class="btn small ghost">Test all devices</button></form>
   {{else}}
   <p class="muted">No devices yet.</p>
   {{end}}
@@ -51,6 +63,9 @@
   <p class="muted">This server has no Google client configured.</p>
   {{else if .Bound}}
   <p>Connected as <b>{{.Email}}</b>. Targets of habits with “Show in Google Calendar” go to a calendar called “{{$.CalendarName}}”, {{/* */}}fourteen days ahead. Edits made in Google are put back; change targets here.</p>
+  {{if .Habits}}<p>In the calendar: {{range $i, $n := .Habits}}{{if $i}}, {{end}}<b>{{$n}}</b>{{end}}.</p>{{end}}
+  {{if .Missing}}<form method="post" action="/calendar/add-all" class="row"><span class="hint">Not in the calendar: {{range $i, $n := .Missing}}{{if $i}}, {{end}}{{$n}}{{end}}.</span> <button class="btn small">Put {{if eq (len .Missing) 1}}it{{else}}them{{end}} in the calendar</button></form>{{end}}
+  {{if and (not .Habits) (not .Missing)}}<p class="hint">No habit has a target yet, so the calendar is empty. Give a habit a target to see it there.</p>{{end}}
   <p class="muted">Sync: {{.State}}{{if .Pending}} · {{.Pending}} waiting{{end}}{{if .Detail}} · {{.Detail}}{{end}}</p>
   {{if eq .State "broken"}}<p><a class="btn small" href="/gcal/connect?return=/calendar/connected">Reconnect Google</a></p>{{end}}
   {{range .Failed}}<p class="error small">{{.ItemID}}: {{.Error}}</p>{{end}}

@@ -234,3 +234,8 @@ details.danger summary { cursor: pointer; color: var(--missed); }
   .month td .t { display: none; }
   .month td .v { font-size: 1.1rem; }
 }
+
+/* this device, in the settings device list */
+.devices li.here { background: var(--met-bg); margin: 0 -10px; padding-left: 10px; padding-right: 10px; border-radius: 8px; }
+.devices .actions { gap: 14px; flex-wrap: nowrap; }
+.thisdevice p[hidden], [data-push-enable][hidden] { display: none; }

@@ -8,6 +8,8 @@ import (
 	"time"
 
 	"github.com/nicocesar/gcalkit"
+
+	"github.com/nicocesar/habits/internal/kv"
 )
 
 // Calendar sync (ADR 0007): each day with a Target, from the plan's start
@@ -187,9 +189,30 @@ func (s *Service) ConnectCalendar(ctx context.Context, u User) error {
 		if err != nil {
 			return err
 		}
+		// Connecting says "put my targets in the calendar": every habit
+		// with a target joins it (ADR 0007); each can be taken out again.
+		hs, err := s.Habits(ctx, u.ID)
+		if err != nil {
+			return err
+		}
+		for _, h := range hs {
+			if !h.HasTarget() || h.Calendar {
+				continue
+			}
+			h.Calendar = true
+			if _, err := kv.Update(ctx, s.Store.Habits, h.ID, func(e *kv.Entry[Habit], exists bool) error {
+				if !exists || e.Value.UserID != u.ID {
+					return kv.ErrSkip
+				}
+				e.Value.Calendar = true
+				return nil
+			}); err != nil {
+				return err
+			}
+		}
 		// Bind's Reconcile fills gcalkit's Horizon, which starts a day
 		// back; the recent past (with its logged values) is Put here.
-		hs, err := s.Habits(ctx, u.ID)
+		hs, err = s.Habits(ctx, u.ID)
 		if err != nil {
 			return err
 		}
@@ -231,6 +254,8 @@ type CalendarView struct {
 	Detail    string
 	Pending   int
 	Failed    []gcalkit.FailedItem
+	Habits    []string // names of the habits shown in the calendar
+	Missing   []string // habits with a target that aren't
 }
 
 // Calendar describes the user's calendar sync.
@@ -245,6 +270,18 @@ func (s *Service) Calendar(ctx context.Context, u User) (CalendarView, error) {
 	}
 	if len(conns) > 0 {
 		v.Connected, v.Email = true, conns[0].Email
+	}
+	hs, err := s.Habits(ctx, u.ID)
+	if err != nil {
+		return v, err
+	}
+	for _, h := range hs {
+		switch {
+		case h.Calendar && h.HasTarget():
+			v.Habits = append(v.Habits, h.Name)
+		case h.HasTarget():
+			v.Missing = append(v.Missing, h.Name)
+		}
 	}
 	b, err := s.Cal.Binding(ctx, u.Resource())
 	if err == nil && b.Out != nil {

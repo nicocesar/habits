@@ -159,8 +159,10 @@ func (s *Server) routes() {
 	m.HandleFunc("POST /push/subscribe", s.write(s.handleSubscribe))
 	m.HandleFunc("POST /push/{key}/delete", s.write(s.handleUnsubscribe))
 	m.HandleFunc("POST /push/test", s.write(s.handlePushTest))
+	m.HandleFunc("POST /push/{key}/test", s.write(s.handlePushTestOne))
 	m.HandleFunc("GET /calendar/connected", s.page(s.handleCalendarConnected))
 	m.HandleFunc("POST /calendar/disconnect", s.write(s.handleCalendarDisconnect))
+	m.HandleFunc("POST /calendar/add-all", s.write(s.handleCalendarAddAll))
 
 	m.HandleFunc("GET /admin", s.adminPage(s.handleAdmin))
 	m.HandleFunc("POST /admin/users/{username}/admin", s.handleMakeAdmin)
