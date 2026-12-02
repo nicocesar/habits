@@ -88,11 +88,11 @@ gcloud storage buckets update gs://${PROJECT_ID}_cloudbuild --lifecycle-file=/tm
 
 ## 6. First deploy and service settings
 
-The first deploy creates the service, so it's the one time a deploy sets more
-than the image:
+The first `services update` creates the service with default settings, so this
+one `run deploy` sets everything the service needs:
 
 ```sh
-make deploy   # builds and pushes; its last step fails until the service exists
+make deploy   # builds, pushes, and (current gcloud) creates the service with defaults
 gcloud run deploy ${APP} --region=${REGION} \
   --image=${REGION}-docker.pkg.dev/${PROJECT_ID}/${IMAGE_REPO}/${IMAGE_REPO}:$(git rev-parse --short HEAD) \
   --service-account=${SA} --allow-unauthenticated \
