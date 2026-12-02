@@ -1,0 +1,19 @@
+{{/* home: the signed-out landing page (authView). No data, no JS. */}}
+{{define "title"}}{{site}} — count the days{{end}}
+{{define "content"}}
+<section class="hero">
+  <h1>One number a day.</h1>
+  <p class="lede">Keep a daily tally of anything — beers, pages, push-ups, cigarettes, glasses of water. Set a target, let it step down (or up) over weeks, get a reminder when it's time to write it down, and see the target for each day in your Google Calendar.</p>
+  <p class="lede">Your records are yours: nobody else, the admin included, can see them.</p>
+  <p class="actions">
+    {{if not .Closed}}<a class="btn" href="/signup">Create an account</a>{{end}}
+    <a class="btn ghost" href="/login">Log in</a>
+  </p>
+</section>
+<section class="how">
+  <div><h2>Tally</h2><p>Tap +1 as the day goes, or fill the number in later. One number per day, kept per habit.</p></div>
+  <div><h2>Target</h2><p>“At most 4”, stepping down to 1 over twelve weeks. Or “at least 20 pages”. Or no target, just a record.</p></div>
+  <div><h2>Reminder</h2><p>A push notification at the time you pick, only on days you haven't logged yet.</p></div>
+  <div><h2>Calendar</h2><p>Each day's target shows up as an all-day event in a calendar of its own, marked ✓ or ✗ once logged.</p></div>
+</section>
+{{end}}

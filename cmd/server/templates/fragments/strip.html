@@ -1,0 +1,3 @@
+{{/* strip: the last 14 days of one habit as squares ([]stripDay),
+     coloured met / missed / logged / unlogged. Each links to that day. */}}
+{{define "strip"}}<ol class="strip">{{range .}}<li><a class="sq {{.Class}}" href="{{.Href}}" title="{{.Title}}"><span>{{.Letter}}</span></a></li>{{end}}</ol>{{end}}

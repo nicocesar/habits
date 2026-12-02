@@ -1,0 +1,44 @@
+{{/* layout: the frame of every page — head, nav, footer with the build
+     stamp (rule 19), and the icon sprite. Pages define "title",
+     "content" and optionally "scripts". Works without JS. */}}
+{{define "layout"}}<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>{{block "title" .Page}}{{site}}{{end}}</title>
+<meta name="theme-color" content="#f4efe4" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#17171a" media="(prefers-color-scheme: dark)">
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="icon" href="/static/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/static/icon-180.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="robots" content="noindex">
+<link rel="stylesheet" href="/static/style.css?v={{assetv}}">
+</head>
+<body>
+{{template "icons"}}
+<header class="top">
+  <a class="brand" href="/">{{template "mark"}}<span>{{.Nav.Site}}</span></a>
+  {{if .Nav.Username}}
+  <nav>
+    <a href="/" {{if eq .Nav.Here "/"}}aria-current="page"{{end}}>Today</a>
+    <a href="/settings" {{if eq .Nav.Here "/settings"}}aria-current="page"{{end}}>Settings</a>
+    {{if .Nav.Admin}}<a href="/admin" {{if eq .Nav.Here "/admin"}}aria-current="page"{{end}}>Admin</a>{{end}}
+  </nav>
+  {{else}}
+  <nav><a href="/login">Log in</a><a class="btn small" href="/signup">Sign up</a></nav>
+  {{end}}
+</header>
+<main>
+{{template "content" .Page}}
+</main>
+<footer class="foot">
+  {{if .Nav.Username}}
+  <form method="post" action="/logout"><span>Signed in as <b>{{.Nav.Username}}</b></span> <button class="link">Log out</button></form>
+  {{end}}
+  <p class="stamp">{{.Nav.Stamp}}</p>
+</footer>
+{{block "scripts" .Page}}{{end}}
+</body>
+</html>{{end}}

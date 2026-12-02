@@ -1,0 +1,29 @@
+{{/* log: set one day's number for one habit (logView). Reached from the
+     Today card, the month grid and the reminder notification. */}}
+{{define "title"}}{{.Name}}, {{.DateLabel}} · {{site}}{{end}}
+{{define "content"}}
+<section class="narrow card logday">
+  <nav class="daynav">
+    <a href="?date={{.Prev}}" aria-label="previous day"><svg class="icon"><use href="#i-left"/></svg></a>
+    <div><h1>{{.Name}}</h1><p>{{.DateLabel}}</p></div>
+    {{if .Next}}<a href="?date={{.Next}}" aria-label="next day"><svg class="icon"><use href="#i-right"/></svg></a>{{else}}<span></span>{{end}}
+  </nav>
+  {{if .Target}}<p class="target big">Target {{.Target}}</p>{{end}}
+  <form method="post" action="/habits/{{.ID}}/log" class="stack">
+    {{template "error" .Error}}
+    <input type="hidden" name="date" value="{{.Date}}">
+    <input type="hidden" name="next" value="/habits/{{.ID}}">
+    <label class="bignum">{{if .Unit}}How many {{.Unit}}?{{else}}How many?{{end}}
+      <input name="value" type="number" inputmode="decimal" step="{{.Step}}" min="0" value="{{.Value}}" required autofocus>
+    </label>
+    <button class="btn">Save</button>
+  </form>
+  {{if .Logged}}
+  <form method="post" action="/habits/{{.ID}}/log" class="clear">
+    <input type="hidden" name="date" value="{{.Date}}"><input type="hidden" name="clear" value="1">
+    <input type="hidden" name="next" value="/habits/{{.ID}}">
+    <button class="link">Clear this day</button>
+  </form>
+  {{end}}
+</section>
+{{end}}

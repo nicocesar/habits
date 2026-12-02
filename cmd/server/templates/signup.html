@@ -1,0 +1,24 @@
+{{/* signup: open sign-up (ADR 0002), authView. tz.js fills the
+     browser's time zone into the hidden field; without JS it is UTC
+     and can be changed in Settings. */}}
+{{define "title"}}Sign up · {{site}}{{end}}
+{{define "content"}}
+<section class="narrow card">
+  <h1>Create an account</h1>
+  {{if .Closed}}
+  <p>Sign-ups are closed on this server.</p>
+  {{else}}
+  <form method="post" action="/signup" class="stack">
+    {{template "error" .Error}}
+    <label>Username <input name="username" value="{{.Username}}" required autocomplete="username" autocapitalize="none" spellcheck="false" pattern="[A-Za-z0-9][A-Za-z0-9._\-]{1,31}" maxlength="32"></label>
+    <label>Password <input type="password" name="password" required minlength="8" maxlength="72" autocomplete="new-password"></label>
+    <label>Password again <input type="password" name="password2" required minlength="8" maxlength="72" autocomplete="new-password"></label>
+    <input type="hidden" name="tz" value="UTC" data-tz>
+    <p class="hint">No email needed, and none is kept. There is no password reset by email, so keep the password somewhere safe.</p>
+    <button class="btn">Create account</button>
+  </form>
+  <p class="aside">Have one? <a href="/login">Log in</a>.</p>
+  {{end}}
+</section>
+{{end}}
+{{define "scripts"}}<script src="/static/tz.js?v={{assetv}}" defer></script>{{end}}

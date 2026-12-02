@@ -1,0 +1,58 @@
+{{/* today: the signed-in home (todayView) — one card per habit with
+     today's number, the +/− buttons (plain form posts that return to the
+     card's anchor), the target and the last 14 days. Only the user's own
+     habits. push.js offers reminders on this device when some habit
+     has one and the browser isn't subscribed; without JS nothing shows. */}}
+{{define "title"}}Today · {{site}}{{end}}
+{{define "content"}}
+<div class="pagehead">
+  <h1>{{.DateLabel}}</h1>
+  <a class="btn small" href="/habits/new"><svg class="icon"><use href="#i-plus"/></svg> New habit</a>
+</div>
+{{if and .PushReady .WantsPush}}
+<aside class="banner" data-push-banner hidden>
+  <svg class="icon"><use href="#i-bell"/></svg>
+  <span>Reminders aren't on for this device.</span>
+  <button class="btn small" data-push-enable data-vapid="{{.VAPID}}">Turn on</button>
+  <span class="pushmsg" data-push-msg></span>
+</aside>
+{{end}}
+{{if not .Cards}}
+<section class="empty card">
+  <h2>Nothing to count yet</h2>
+  <p>Add the first habit: what you count, whether there's a target, and when to be reminded.</p>
+  <p><a class="btn" href="/habits/new">Add a habit</a></p>
+</section>
+{{end}}
+<div class="cards">
+{{range .Cards}}
+<article class="habit {{.State}}" id="h-{{.ID}}">
+  <header>
+    <h2><a href="/habits/{{.ID}}">{{.Name}}</a></h2>
+    {{if .Target}}<span class="target" title="today's target">{{.Target}}{{if .Unit}} {{.Unit}}{{end}}</span>{{end}}
+  </header>
+  <div class="count">
+    <form method="post" action="/habits/{{.ID}}/add">
+      <input type="hidden" name="date" value="{{.Date}}"><input type="hidden" name="delta" value="-{{.Step}}">
+      <button class="round" aria-label="minus {{.Step}}" {{if not .Logged}}disabled{{end}}><svg class="icon"><use href="#i-minus"/></svg></button>
+    </form>
+    <a class="value" href="/habits/{{.ID}}/log?date={{.Date}}" title="type a number">
+      {{if .Logged}}<span class="num">{{.Value}}</span>{{template "tally" .Tally}}{{else}}<span class="num none">–</span>{{end}}
+      <span class="unit">{{if .Unit}}{{.Unit}}{{else}}today{{end}}</span>
+    </a>
+    <form method="post" action="/habits/{{.ID}}/add">
+      <input type="hidden" name="date" value="{{.Date}}"><input type="hidden" name="delta" value="{{.Step}}">
+      <button class="round plus" aria-label="plus {{.Step}}"><svg class="icon"><use href="#i-plus"/></svg></button>
+    </form>
+  </div>
+  {{template "strip" .Strip}}
+  <footer>
+    {{if .Streak}}<span>{{.Streak}}-day streak</span>{{end}}
+    {{if .Reminder}}<span><svg class="icon"><use href="#i-bell"/></svg> {{.Reminder}}</span>{{end}}
+    <a href="/habits/{{.ID}}">History</a>
+  </footer>
+</article>
+{{end}}
+</div>
+{{end}}
+{{define "scripts"}}<script src="/static/push.js?v={{assetv}}" defer></script>{{end}}

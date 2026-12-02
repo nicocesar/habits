@@ -1,0 +1,4 @@
+{{/* tally: a whole-number value as tally marks, groups of five
+     (tallyView). Rendered only when .Show; the number sits beside it
+     for screen readers and anyone who'd rather count digits. */}}
+{{define "tally"}}{{if .Show}}<span class="tally" aria-hidden="true">{{range .Groups}}<svg viewBox="0 0 34 30" class="tg">{{if ge . 1}}<path d="M5 3v24"/>{{end}}{{if ge . 2}}<path d="M12 3v24"/>{{end}}{{if ge . 3}}<path d="M19 3v24"/>{{end}}{{if ge . 4}}<path d="M26 3v24"/>{{end}}{{if eq . 5}}<path class="slash" d="M1 21 31 8"/>{{end}}</svg>{{end}}</span>{{end}}{{end}}

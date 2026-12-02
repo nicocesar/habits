@@ -1,0 +1,65 @@
+{{/* habit_form: new and edit (formView). Plain form; CSS :has() hides
+     the target fields for a plain record and the "changing target"
+     fields until asked for, so it needs no JS. */}}
+{{define "title"}}{{if .ID}}Edit {{.Name}}{{else}}New habit{{end}} · {{site}}{{end}}
+{{define "content"}}
+<section class="narrow">
+  {{if .Welcome}}<p class="notice">Welcome. Start with the one thing you want to count.</p>{{end}}
+  <h1>{{if .ID}}Edit {{.Name}}{{else}}New habit{{end}}</h1>
+  <form method="post" action="{{if .ID}}/habits/{{.ID}}{{else}}/habits{{end}}" class="stack habitform card">
+    {{template "error" .Error}}
+    <div class="row">
+      <label class="grow">What do you count? <input name="name" value="{{.Name}}" required maxlength="40" placeholder="Beer"></label>
+      <label>Unit <input name="unit" value="{{.Unit}}" maxlength="20" placeholder="beers" size="10"></label>
+    </div>
+
+    <fieldset class="goal">
+      <legend>Target</legend>
+      <label class="choice"><input type="radio" name="goal" value="" {{if eq .Goal ""}}checked{{end}}> <span><b>Just a record</b> — no target</span></label>
+      <label class="choice"><input type="radio" name="goal" value="max" {{if eq .Goal "max"}}checked{{end}}> <span><b>At most</b> — a limit, like beers or coffees</span></label>
+      <label class="choice"><input type="radio" name="goal" value="min" {{if eq .Goal "min"}}checked{{end}}> <span><b>At least</b> — a goal, like pages or push-ups</span></label>
+    </fieldset>
+
+    <fieldset class="plan-fields">
+      <legend>Daily target</legend>
+      <div class="row">
+        <label>Target <input name="start" value="{{.Start}}" inputmode="decimal" size="6" placeholder="4"></label>
+        <label>Starting <input type="date" name="from" value="{{.From}}"></label>
+      </div>
+      <label class="check"><input type="checkbox" name="taper" {{if .Taper}}checked{{end}}> Change it gradually</label>
+      <div class="taper-fields">
+        <div class="row">
+          <label>to <input name="end" value="{{.End}}" inputmode="decimal" size="6" placeholder="1"></label>
+          <label>by <input type="date" name="to" value="{{.To}}"></label>
+          <label>in steps of <input name="step" value="{{.Step}}" inputmode="decimal" size="4" placeholder="1"></label>
+        </div>
+        <p class="hint">The target moves in a straight line between the two dates, rounded to the step, and stays at the final number afterwards.</p>
+      </div>
+      {{if .Calendar}}
+      <label class="check"><input type="checkbox" name="calendar" {{if .CalendarOn}}checked{{end}}> <svg class="icon"><use href="#i-cal"/></svg> Show each day's target in Google Calendar</label>
+      {{if not .CalendarLinked}}<p class="hint">Connect Google Calendar in <a href="/settings#calendar">Settings</a> for this to take effect.</p>{{end}}
+      {{end}}
+    </fieldset>
+
+    <fieldset>
+      <legend>Reminder</legend>
+      <label class="check"><input type="checkbox" name="reminder" {{if .Reminder}}checked{{end}}> <svg class="icon"><use href="#i-bell"/></svg> Remind me every day at
+        <select name="at">{{$at := .At}}{{range .Times}}<option {{if eq . $at}}selected{{end}}>{{.}}</option>{{end}}</select></label>
+      <label class="check"><input type="checkbox" name="yesterday" {{if .Yesterday}}checked{{end}}> Ask about the day before (a morning reminder for last night)</label>
+      <p class="hint">Only sent if that day isn't logged yet.{{if not .PushReady}} This server has no push key, so reminders won't be sent.{{end}}</p>
+    </fieldset>
+
+    <p class="actions"><button class="btn">{{if .ID}}Save{{else}}Add habit{{end}}</button> <a href="{{if .ID}}/habits/{{.ID}}{{else}}/{{end}}">Cancel</a></p>
+  </form>
+  {{if .ID}}
+  <details class="danger">
+    <summary>Delete this habit</summary>
+    <form method="post" action="/habits/{{.ID}}/delete">
+      <p>This deletes every day logged for <b>{{.Name}}</b> and removes its calendar events. It can't be undone.</p>
+      <input type="hidden" name="confirm" value="yes">
+      <button class="btn danger">Delete {{.Name}}</button>
+    </form>
+  </details>
+  {{end}}
+</section>
+{{end}}

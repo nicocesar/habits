@@ -1,0 +1,28 @@
+{{/* habit: one habit's month grid and stats (habitView). Owner only.
+     Each past day links to its log page; future days show the target. */}}
+{{define "title"}}{{.Name}} · {{site}}{{end}}
+{{define "content"}}
+<div class="pagehead">
+  <h1>{{.Name}}</h1>
+  <span class="actions"><a class="btn small" href="{{.TodayHref}}">Log today</a> <a class="btn small ghost" href="/habits/{{.ID}}/edit">Edit</a></span>
+</div>
+<p class="plan">{{.Plan}} {{.Reminder}} {{.Calendar}}</p>
+<section class="month card">
+  <header>
+    <a href="?m={{.Prev}}" aria-label="previous month"><svg class="icon"><use href="#i-left"/></svg></a>
+    <h2>{{.Month}}</h2>
+    {{if .Next}}<a href="?m={{.Next}}" aria-label="next month"><svg class="icon"><use href="#i-right"/></svg></a>{{else}}<span></span>{{end}}
+  </header>
+  <table>
+    <thead><tr><th>Mon</th><th>Tue</th><th>Wed</th><th>Thu</th><th>Fri</th><th>Sat</th><th>Sun</th></tr></thead>
+    <tbody>
+    {{range .Weeks}}<tr>{{range .}}<td class="{{.Class}}{{if not .In}} out{{end}}{{if .Today}} today{{end}}">{{if .Href}}<a href="{{.Href}}" title="{{.Title}}">{{else}}<span title="{{.Title}}">{{end}}<span class="d">{{.Day}}</span><span class="v">{{.Value}}</span><span class="t">{{.Target}}</span>{{if .Href}}</a>{{else}}</span>{{end}}</td>{{end}}</tr>
+    {{end}}
+    </tbody>
+  </table>
+  <p class="legend"><span class="sq met"></span> on target <span class="sq missed"></span> off target <span class="sq logged"></span> logged <span class="sq unlogged"></span> not logged</p>
+</section>
+<dl class="stats">
+{{range .Stats}}<div><dt>{{.Label}}</dt><dd>{{.Value}}</dd></div>{{end}}
+</dl>
+{{end}}

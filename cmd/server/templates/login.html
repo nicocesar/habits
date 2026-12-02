@@ -1,0 +1,15 @@
+{{/* login: username and password (authView). */}}
+{{define "title"}}Log in · {{site}}{{end}}
+{{define "content"}}
+<section class="narrow card">
+  <h1>Log in</h1>
+  <form method="post" action="/login" class="stack">
+    {{template "error" .Error}}
+    <input type="hidden" name="next" value="{{.Next}}">
+    <label>Username <input name="username" value="{{.Username}}" required autocomplete="username" autocapitalize="none" spellcheck="false"></label>
+    <label>Password <input type="password" name="password" required autocomplete="current-password"></label>
+    <button class="btn">Log in</button>
+  </form>
+  <p class="aside">New here? <a href="/signup">Create an account</a>.</p>
+</section>
+{{end}}

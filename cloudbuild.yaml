@@ -1,0 +1,62 @@
+# Push to main deploys (rule 18): build with a registry cache, push to
+# Artifact Registry in us-east4, then swap the image on the service — and
+# nothing else. Env vars, secrets, timeout, billing mode and the runtime
+# service account live on the service (SETUP.md). Never write $(…) here:
+# Cloud Build expands $ first and it only fails at deploy time.
+timeout: 1600s
+options:
+  logging: CLOUD_LOGGING_ONLY
+  # Manual `make deploy` has no SHORT_SHA; let it resolve instead of failing.
+  substitution_option: ALLOW_LOOSE
+  # _IMAGE is built from ${PROJECT_ID}; manual submits need this to expand it.
+  dynamic_substitutions: true
+
+substitutions:
+  # The image follows the repo name (habits); so does the service here.
+  _IMAGE: us-east4-docker.pkg.dev/${PROJECT_ID}/habits/habits
+  _CACHE_IMAGE: us-east4-docker.pkg.dev/${PROJECT_ID}/habits/habits:buildcache
+  _BUILT_AT: ""
+  # When HEAD was committed (UTC), for the footer stamp. make deploy sets
+  # it; a trigger build has no .git, so it stays empty there unless the
+  # trigger passes it.
+  _COMMITTED_AT: ""
+  _SERVICE: habits
+  _REGION: us-east4
+
+steps:
+  - name: gcr.io/cloud-builders/docker
+    args: ["buildx", "create", "--use", "--name", "cb-bx"]
+  - name: gcr.io/cloud-builders/docker
+    args: ["buildx", "inspect", "--bootstrap"]
+
+  - name: gcr.io/cloud-builders/docker
+    env: ["DOCKER_BUILDKIT=1"]
+    args:
+      - buildx
+      - build
+      - --tag=${_IMAGE}:${SHORT_SHA}
+      - --build-arg=COMMIT=${SHORT_SHA}
+      - --build-arg=BUILT_AT=${_BUILT_AT}
+      - --build-arg=COMMITTED_AT=${_COMMITTED_AT}
+      - --cache-from=type=registry,ref=${_CACHE_IMAGE}
+      - --cache-to=type=registry,ref=${_CACHE_IMAGE},mode=max
+      # One plain image manifest per build, no attestation index: the
+      # registry's cleanup policy (ar-cleanup.json) counts versions, and an
+      # index's untagged children could be deleted out from under it.
+      - --provenance=false
+      - --sbom=false
+      - --push
+      - .
+
+  # The image and nothing else.
+  - name: gcr.io/google.com/cloudsdktool/google-cloud-cli
+    entrypoint: gcloud
+    args:
+      - run
+      - services
+      - update
+      - ${_SERVICE}
+      - --image=${_IMAGE}:${SHORT_SHA}
+      - --region=${_REGION}
+      - --platform=managed
+      - --quiet

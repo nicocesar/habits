@@ -1,0 +1,88 @@
+{{/* settings: time zone, reminders on devices, Google Calendar, password,
+     sessions, account deletion (settingsView). push.js adds this
+     browser's subscription; everything else is plain forms. */}}
+{{define "title"}}Settings · {{site}}{{end}}
+{{define "content"}}
+<h1>Settings</h1>
+{{if .Notice}}<p class="notice">{{.Notice}}</p>{{end}}
+
+<section class="card" id="tz">
+  <h2>Time zone</h2>
+  <form method="post" action="/settings/timezone" class="row">
+    {{if eq .Section "tz"}}{{template "error" .Error}}{{end}}
+    <label class="grow">Days start at midnight in <input name="tz" value="{{.TimeZone}}" required list="tzs" data-tz-suggest></label>
+    <datalist id="tzs"></datalist>
+    <button class="btn small">Save</button>
+  </form>
+</section>
+
+<section class="card" id="reminders">
+  <h2><svg class="icon"><use href="#i-bell"/></svg> Reminders</h2>
+  {{if eq .Section "push"}}{{template "error" .Error}}{{end}}
+  {{if .PushReady}}
+  <p>Reminders are push notifications. Each browser or phone you want them on has to allow them once.</p>
+  <p class="row"><button class="btn small" data-push-enable data-vapid="{{.VAPID}}">Turn on for this device</button> <span class="pushmsg" data-push-msg></span></p>
+  <noscript><p class="hint">Turning reminders on needs JavaScript.</p></noscript>
+  <p class="hint">On an iPhone or iPad, first add this site to the Home Screen (Share → Add to Home Screen) and open it from there; Safari only allows notifications for apps on the Home Screen.</p>
+  {{if .Devices}}
+  <ul class="devices">
+  {{range .Devices}}
+    <li>
+      <div><b>{{.Label}}</b> <span class="muted">since {{.Added}} · {{.Sent}} sent{{if .Failed}} · {{.Failed}} failed{{end}}{{if .LastSent}} · last {{.LastSent}}{{end}}</span>
+      {{if .LastError}}<br><span class="error small">{{.LastError}}</span>{{end}}</div>
+      <form method="post" action="/push/{{.Key}}/delete"><button class="link">Remove</button></form>
+    </li>
+  {{end}}
+  </ul>
+  <form method="post" action="/push/test"><button class="btn small ghost">Send a test</button></form>
+  {{else}}
+  <p class="muted">No devices yet.</p>
+  {{end}}
+  {{else}}
+  <p class="muted">This server has no VAPID key, so it can't send reminders.</p>
+  {{end}}
+</section>
+
+<section class="card" id="calendar">
+  <h2><svg class="icon"><use href="#i-cal"/></svg> Google Calendar</h2>
+  {{if eq .Section "calendar"}}{{template "error" .Error}}{{end}}
+  {{with .Calendar}}
+  {{if not .Enabled}}
+  <p class="muted">This server has no Google client configured.</p>
+  {{else if .Bound}}
+  <p>Connected as <b>{{.Email}}</b>. Targets of habits with “Show in Google Calendar” go to a calendar called “{{$.CalendarName}}”, {{/* */}}fourteen days ahead. Edits made in Google are put back; change targets here.</p>
+  <p class="muted">Sync: {{.State}}{{if .Pending}} · {{.Pending}} waiting{{end}}{{if .Detail}} · {{.Detail}}{{end}}</p>
+  {{if eq .State "broken"}}<p><a class="btn small" href="/gcal/connect?return=/calendar/connected">Reconnect Google</a></p>{{end}}
+  {{range .Failed}}<p class="error small">{{.ItemID}}: {{.Error}}</p>{{end}}
+  <form method="post" action="/calendar/disconnect"><button class="btn small ghost">Disconnect and remove the calendar</button></form>
+  {{else}}
+  <p>Put each day's target in your Google Calendar as an all-day event, in a separate calendar this app creates. It can't read or change your other calendars' events.</p>
+  <p><a class="btn small" href="/gcal/connect?return=/calendar/connected">Connect Google Calendar</a></p>
+  {{end}}
+  {{end}}
+</section>
+
+<section class="card" id="password">
+  <h2>Password</h2>
+  <form method="post" action="/settings/password" class="stack">
+    {{if eq .Section "password"}}{{template "error" .Error}}{{end}}
+    <input type="hidden" name="username" value="{{.Username}}" autocomplete="username">
+    <label>Current password <input type="password" name="current" required autocomplete="current-password"></label>
+    <label>New password <input type="password" name="next" required minlength="8" maxlength="72" autocomplete="new-password"></label>
+    <label>New password again <input type="password" name="next2" required minlength="8" maxlength="72" autocomplete="new-password"></label>
+    <p><button class="btn small">Change password</button></p>
+  </form>
+  <form method="post" action="/settings/logout-everywhere"><button class="btn small ghost">Log out everywhere</button></form>
+</section>
+
+<details class="danger card" id="delete" {{if eq .Section "delete"}}open{{end}}>
+  <summary>Delete my account</summary>
+  <form method="post" action="/account/delete" class="stack">
+    {{if eq .Section "delete"}}{{template "error" .Error}}{{end}}
+    <p>Deletes every habit and every day you logged, forgets your devices and removes the Google calendar. It can't be undone.</p>
+    <label>Type <b>{{.Username}}</b> to confirm <input name="confirm" required autocomplete="off"></label>
+    <p><button class="btn danger">Delete everything</button></p>
+  </form>
+</details>
+{{end}}
+{{define "scripts"}}<script src="/static/push.js?v={{assetv}}" defer></script><script src="/static/tz.js?v={{assetv}}" defer></script>{{end}}
